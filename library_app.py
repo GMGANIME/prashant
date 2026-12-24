@@ -21,10 +21,11 @@ except ImportError:
     BaseServer = HTTPServer
 
 # ---------------- SETTINGS ----------------
-HOST = "127.0.0.1"
-DEFAULT_PORT = 8000
+IS_CLOUD = bool(os.environ.get("PORT") or os.environ.get("RENDER"))
+HOST = "0.0.0.0" if IS_CLOUD else "127.0.0.1"
+DEFAULT_PORT = int(os.environ.get("PORT", 8000))
 ADMIN_USERNAME = "Neshu"              # Apna admin username yahan set karo
-ADMIN_PASSWORD = "Neshu.."   # Apna admin password yahan set karo
+ADMIN_PASSWORD = "Neshu.."            # Apna admin password yahan set karo
 GOOGLE_CLIENT_ID = ""                 # Live Google Sign-Up ke liye Google OAuth Client ID yahan daalo
 
 try:
@@ -1903,6 +1904,12 @@ class LibraryHandler(BaseHTTPRequestHandler):
         except Exception:
             return None, (400, "Invalid JSON data.")
 
+    def do_HEAD(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_no_cache_headers()
+        self.end_headers()
+
     def do_GET(self):
         parsed = urlparse(self.path)
         path = unquote(parsed.path)
@@ -2360,10 +2367,14 @@ class LibraryHandler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     init_library()
-    port = find_free_port(DEFAULT_PORT)
+    port = DEFAULT_PORT if IS_CLOUD else find_free_port(DEFAULT_PORT)
     server = ReusableServer((HOST, port), LibraryHandler)
     free_book_library_port = server.server_address[1]
-    user_url = f"http://localhost:{free_book_library_port}/"
+    user_url = (
+        f"http://{HOST}:{free_book_library_port}/"
+        if IS_CLOUD
+        else f"http://localhost:{free_book_library_port}/"
+    )
 
     print("=" * 58)
     print(f"Free Digital Library URL : {user_url}")
@@ -2373,7 +2384,8 @@ if __name__ == "__main__":
     print("Press Ctrl + C to stop the server.")
     print("=" * 58)
 
-    threading.Timer(1.0, lambda: webbrowser.open(user_url)).start()
+    if not IS_CLOUD:
+        threading.Timer(1.0, lambda: webbrowser.open(user_url)).start()
 
     try:
         server.serve_forever()
