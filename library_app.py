@@ -21,11 +21,11 @@ except ImportError:
     BaseServer = HTTPServer
 
 # ---------------- SETTINGS ----------------
-HOST = os.environ.get("HOST", "0.0.0.0")
-DEFAULT_PORT = int(os.environ.get("PORT", "8000"))
-ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "change-this-strong-password")
-GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
+HOST = "127.0.0.1"
+DEFAULT_PORT = 8000
+ADMIN_USERNAME = "Neshu"              # Apna admin username yahan set karo
+ADMIN_PASSWORD = "Neshu.."   # Apna admin password yahan set karo
+GOOGLE_CLIENT_ID = ""                 # Live Google Sign-Up ke liye Google OAuth Client ID yahan daalo
 
 try:
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -40,7 +40,7 @@ USERS_FILE = os.path.join(DATA_DIR, "users.json")
 COMMENTS_FILE = os.path.join(DATA_DIR, "comments.json")
 FEEDBACK_FILE = os.path.join(DATA_DIR, "feedback.json")
 
-# Active sessions (reset on server restart)
+# Active sessions (server restart hone par reset honge)
 ADMIN_SESSIONS = set()
 USER_SESSIONS = {}  # token -> {"name": ..., "email": ...}
 
@@ -61,7 +61,7 @@ def find_free_port(start_port=DEFAULT_PORT):
     for port in range(start_port, start_port + 25):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
             try:
-                sock.bind(("127.0.0.1", port))
+                sock.bind((HOST, port))
                 return port
             except OSError:
                 continue
@@ -884,12 +884,14 @@ USER_TEMPLATE = """<!DOCTYPE html>
       googleBtn.addEventListener("click", () => openAuthModal("user"));
     }
 
+    // Locked download / read buttons prompt Google Sign-Up
     document.querySelectorAll(".btn-locked-action").forEach((btn) => {
       btn.addEventListener("click", () => {
         openAuthModal("user", "Please sign up with Google first to read or download any PDF book.");
       });
     });
 
+    // Book Comment buttons
     document.querySelectorAll(".btn-comment").forEach((btn) => {
       btn.addEventListener("click", () => {
         if (!IS_USER_LOGGED_IN) {
@@ -907,6 +909,7 @@ USER_TEMPLATE = """<!DOCTYPE html>
       });
     });
 
+    // Submit Book Comment
     document.getElementById("commentForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const status = document.getElementById("commentStatus");
@@ -938,6 +941,7 @@ USER_TEMPLATE = """<!DOCTYPE html>
       }
     });
 
+    // Submit Website Feedback
     document.getElementById("feedbackForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!IS_USER_LOGGED_IN) {
@@ -973,6 +977,7 @@ USER_TEMPLATE = """<!DOCTYPE html>
       }
     });
 
+    // User Google Sign Up Submit
     document.getElementById("demoGoogleForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const status = document.getElementById("googleStatus");
@@ -1002,6 +1007,7 @@ USER_TEMPLATE = """<!DOCTYPE html>
       }
     });
 
+    // Admin Login Submit
     document.getElementById("adminLoginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const status = document.getElementById("adminStatus");
@@ -1215,11 +1221,13 @@ ADMIN_DASHBOARD_TEMPLATE = """<!DOCTYPE html>
     .btn-delete:hover { background: #be123c; }
     .empty-msg { color: #64748b; font-size: 0.95rem; padding: 14px 0; }
 
+    /* User Table */
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; background: #ffffff; border-radius: 12px; overflow: hidden; }
     th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 0.9rem; }
     th { background: #f8fafc; color: #334155; font-weight: 700; }
 
+    /* Edit Modal */
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -1266,6 +1274,7 @@ ADMIN_DASHBOARD_TEMPLATE = """<!DOCTYPE html>
       <button type="button" class="dash-tab" onclick="showSection('feedback', this)">Website Feedback (__FEEDBACK_COUNT__)</button>
     </div>
 
+    <!-- Section 1: Add, Edit, Cover Photo & Remove Books -->
     <section class="dash-section active" id="sec-books">
       <div class="books-layout">
         <div class="panel">
@@ -1295,6 +1304,7 @@ ADMIN_DASHBOARD_TEMPLATE = """<!DOCTYPE html>
       </div>
     </section>
 
+    <!-- Section 2: User Login Information (Admin Only) -->
     <section class="dash-section" id="sec-users">
       <div class="panel">
         <h2>User Login Information (__USER_COUNT__)</h2>
@@ -1303,6 +1313,7 @@ ADMIN_DASHBOARD_TEMPLATE = """<!DOCTYPE html>
       </div>
     </section>
 
+    <!-- Section 3: Book Comments (Admin Only) -->
     <section class="dash-section" id="sec-comments">
       <div class="panel">
         <h2>Book Comments (__COMMENT_COUNT__)</h2>
@@ -1313,6 +1324,7 @@ ADMIN_DASHBOARD_TEMPLATE = """<!DOCTYPE html>
       </div>
     </section>
 
+    <!-- Section 4: Website Feedback (Admin Only) -->
     <section class="dash-section" id="sec-feedback">
       <div class="panel">
         <h2>Website Feedback (__FEEDBACK_COUNT__)</h2>
@@ -1324,6 +1336,7 @@ ADMIN_DASHBOARD_TEMPLATE = """<!DOCTYPE html>
     </section>
   </div>
 
+  <!-- Edit Book Modal (Admin Only) -->
   <div class="modal-backdrop" id="editModal">
     <div class="modal">
       <h2>Edit Book</h2>
@@ -1392,6 +1405,7 @@ ADMIN_DASHBOARD_TEMPLATE = """<!DOCTYPE html>
       document.getElementById("editModal").classList.remove("open");
     }
 
+    // Upload Book + Optional Cover Photo
     document.getElementById("uploadForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const status = document.getElementById("uploadStatus");
@@ -1441,6 +1455,7 @@ ADMIN_DASHBOARD_TEMPLATE = """<!DOCTYPE html>
       }
     });
 
+    // Save Edited Book
     document.getElementById("editForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const status = document.getElementById("editStatus");
@@ -1493,6 +1508,7 @@ ADMIN_DASHBOARD_TEMPLATE = """<!DOCTYPE html>
       }
     });
 
+    // Delete Book
     async function deleteBook(bookId, title) {
       if (!confirm('Remove "' + title + '" from the library?')) return;
       const res = await fetch("/api/delete", {
@@ -1505,6 +1521,7 @@ ADMIN_DASHBOARD_TEMPLATE = """<!DOCTYPE html>
       else alert("Could not remove book.");
     }
 
+    // Delete Comment
     async function deleteComment(commentId) {
       if (!confirm("Delete this comment?")) return;
       const res = await fetch("/api/admin/delete-comment", {
@@ -1516,6 +1533,7 @@ ADMIN_DASHBOARD_TEMPLATE = """<!DOCTYPE html>
       if (res.ok) window.location.reload();
     }
 
+    // Delete Feedback
     async function deleteFeedback(feedbackId) {
       if (!confirm("Delete this feedback?")) return;
       const res = await fetch("/api/admin/delete-feedback", {
@@ -1567,7 +1585,7 @@ def render_user_page(current_user=None, is_admin_logged_in=False, auth_required=
         nav_parts.append(GOOGLE_BTN_HTML)
         auth_notice_html = (
             '<div class="auth-notice">'
-            'Sign up with Google is necessary to read, download, or comment on books.'
+            'Sign up with Google is necessary for read, download, or comment on books.'
             '</div>'
         )
 
@@ -1670,6 +1688,7 @@ def render_admin_dashboard():
     comments = load_json_list(COMMENTS_FILE)
     feedbacks = load_json_list(FEEDBACK_FILE)
 
+    # 1. Books List
     if not books:
         books_html = '<p class="empty-msg">No books in the library yet. Use the form on the left to add one.</p>'
     else:
@@ -1707,6 +1726,7 @@ def render_admin_dashboard():
             """)
         books_html = "\n".join(rows)
 
+    # 2. User Logins Table (Admin Only)
     if not users:
         users_html = '<p class="empty-msg">No users have signed up yet.</p>'
     else:
@@ -1727,6 +1747,7 @@ def render_admin_dashboard():
             '</table></div>'
         )
 
+    # 3. Book Comments List (Admin Only)
     if not comments:
         comments_html = '<p class="empty-msg">No book comments submitted yet.</p>'
     else:
@@ -1750,6 +1771,7 @@ def render_admin_dashboard():
             """)
         comments_html = "\n".join(c_rows)
 
+    # 4. Website Feedback List (Admin Only)
     if not feedbacks:
         feedback_html = '<p class="empty-msg">No website feedback submitted yet.</p>'
     else:
@@ -1881,28 +1903,9 @@ class LibraryHandler(BaseHTTPRequestHandler):
         except Exception:
             return None, (400, "Invalid JSON data.")
 
-    def do_HEAD(self):
-        path = unquote(urlparse(self.path).path)
-        if path in ("/", "/index.html", "/home", "/health"):
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.end_headers()
-            return
-        self.send_response(404)
-        self.end_headers()
-
     def do_GET(self):
         parsed = urlparse(self.path)
         path = unquote(parsed.path)
-
-        # Cloud Hosting Health Check
-        if path == "/health":
-            self.send_response(200)
-            self.send_header("Content-Type", "text/plain; charset=utf-8")
-            self.send_header("Content-Length", "2")
-            self.end_headers()
-            self.wfile.write(b"ok")
-            return
 
         # User Library Homepage
         if path in ("/", "/index.html", "/home"):
@@ -1993,7 +1996,7 @@ class LibraryHandler(BaseHTTPRequestHandler):
             self.end_headers()
             return
 
-        # Protected User PDF Download / Read Online (Google Sign-Up Required)
+        # STRICTLY PROTECTED User PDF Download / Read Online (Google Sign-Up Required)
         if path.startswith("/download/") or path.startswith("/preview/"):
             if not self.get_current_user():
                 self.send_response(302)
@@ -2011,6 +2014,7 @@ class LibraryHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         path = urlparse(self.path).path
 
+        # User Google Sign-Up API (Saves login info for Admin)
         if path == "/api/user/google-login":
             data, err = self.read_json_body(max_bytes=1024 * 32)
             if err:
@@ -2046,6 +2050,7 @@ class LibraryHandler(BaseHTTPRequestHandler):
             self.send_json(200, {"status": "ok"}, extra_headers=[("Set-Cookie", cookie_val)])
             return
 
+        # User Book Comment API (Stored privately for Admin only)
         if path == "/api/comment":
             user = self.get_current_user()
             if not user:
@@ -2087,6 +2092,7 @@ class LibraryHandler(BaseHTTPRequestHandler):
             self.send_json(200, {"status": "ok"})
             return
 
+        # User Website Feedback API (Stored privately for Admin only)
         if path == "/api/feedback":
             user = self.get_current_user()
             if not user:
@@ -2125,6 +2131,7 @@ class LibraryHandler(BaseHTTPRequestHandler):
             self.send_json(200, {"status": "ok"})
             return
 
+        # Admin Login API
         if path == "/api/admin/login":
             data, err = self.read_json_body(max_bytes=1024 * 16)
             if err:
@@ -2146,6 +2153,7 @@ class LibraryHandler(BaseHTTPRequestHandler):
             self.send_json(200, {"status": "ok"}, extra_headers=[("Set-Cookie", cookie_val)])
             return
 
+        # Admin-Only Upload Book + Optional Cover Photo
         if path == "/api/upload":
             if not self.is_admin():
                 self.send_json(401, {"error": "Admin login required."})
@@ -2199,6 +2207,7 @@ class LibraryHandler(BaseHTTPRequestHandler):
             self.send_json(200, {"status": "ok"})
             return
 
+        # Admin-Only Edit Book (Title, Author, Category, Description, Cover, PDF)
         if path == "/api/edit":
             if not self.is_admin():
                 self.send_json(401, {"error": "Admin login required."})
@@ -2267,6 +2276,7 @@ class LibraryHandler(BaseHTTPRequestHandler):
             self.send_json(200, {"status": "ok"})
             return
 
+        # Admin-Only Delete Book
         if path == "/api/delete":
             if not self.is_admin():
                 self.send_json(401, {"error": "Admin login required."})
@@ -2315,6 +2325,7 @@ class LibraryHandler(BaseHTTPRequestHandler):
             self.send_json(200, {"status": "ok"})
             return
 
+        # Admin-Only Delete Comment
         if path == "/api/admin/delete-comment":
             if not self.is_admin():
                 self.send_json(401, {"error": "Admin login required."})
@@ -2329,6 +2340,7 @@ class LibraryHandler(BaseHTTPRequestHandler):
             self.send_json(200, {"status": "ok"})
             return
 
+        # Admin-Only Delete Feedback
         if path == "/api/admin/delete-feedback":
             if not self.is_admin():
                 self.send_json(401, {"error": "Admin login required."})
@@ -2348,22 +2360,20 @@ class LibraryHandler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     init_library()
-    is_cloud = "PORT" in os.environ
-    port = DEFAULT_PORT if is_cloud else find_free_port(DEFAULT_PORT)
+    port = find_free_port(DEFAULT_PORT)
     server = ReusableServer((HOST, port), LibraryHandler)
-    actual_port = server.server_address[1]
+    free_book_library_port = server.server_address[1]
+    user_url = f"http://localhost:{free_book_library_port}/"
 
-    if is_cloud:
-        print(f"Free Digital Library running on {HOST}:{actual_port}")
-    else:
-        user_url = f"http://localhost:{actual_port}/"
-        print("=" * 58)
-        print(f"Free Digital Library URL : {user_url}")
-        print(f"Admin Username           : {ADMIN_USERNAME}")
-        print("Admin login is inside the 'Sign up with Google' popup.")
-        print("Press Ctrl + C to stop the server.")
-        print("=" * 58)
-        threading.Timer(1.0, lambda: webbrowser.open(user_url)).start()
+    print("=" * 58)
+    print(f"Free Digital Library URL : {user_url}")
+    print(f"Admin Username           : {ADMIN_USERNAME}")
+    print(f"Admin Password           : {ADMIN_PASSWORD}")
+    print("Admin login is inside the 'Sign up with Google' popup.")
+    print("Press Ctrl + C to stop the server.")
+    print("=" * 58)
+
+    threading.Timer(1.0, lambda: webbrowser.open(user_url)).start()
 
     try:
         server.serve_forever()
